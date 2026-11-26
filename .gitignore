@@ -1,0 +1,8 @@
+# Local configuration and generated files
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
