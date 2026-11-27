@@ -2,7 +2,7 @@
 
 **Local Edition | A browser-based CW interface for DitNode**
 
-*Experimental software · v0.1 · Hardware Rev 0.1*
+*Experimental software · v0.2.0-alpha · Hardware Rev 0.1*
 
 ![Build | Experiment | Transmit | Share](docs/assets/tagline.svg)
 
@@ -10,9 +10,9 @@
 
 ## ![About DitNode Connect](docs/assets/headings/about-ditnode-connect.svg)
 
-DitNode Connect is a local browser-based interface for the DitNode modular CW communications and training platform. It connects a physical ESP32 DitNode to a computer over its existing USB serial connection, displays decoded Morse code, and provides keyer controls. With the telemetry-enabled firmware, it also reconstructs CW audio in the browser using Web Audio.
+DitNode Connect is a local browser-based interface for the DitNode modular CW communications and training platform. It connects a physical ESP32 DitNode to a computer over its existing USB serial connection, displays independent received (RX) and transmitted (TX) Morse text, and provides keyer controls. With compatible firmware, it reconstructs both audio streams using Web Audio. Two physical DitNodes can exchange CW over a local Ethernet network; the browser monitors the connected device over USB.
 
-Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.1 development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
+Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.2.0-alpha development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
 
 ## ![Related projects](docs/assets/headings/related-projects.svg)
 
@@ -25,14 +25,15 @@ Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.1 developmen
 
 ## ![Current capabilities](docs/assets/headings/current-capabilities.svg)
 
-- USB serial connection at 115200 baud, with a browser port permission prompt.
-- Live decoded Morse text from the physical device; optional hidden decoder for copying practice.
-- Straight, Iambic A and Iambic B mode commands and 5–40 WPM settings.
-- Clear device text and save the displayed text to `ditnode-cw.txt`.
-- With Rev 3 Connect: device-reported WPM and mode, current Morse sequence, TX indicator and 600 Hz browser-generated sidetone with volume control.
+- USB serial at 115200 baud with browser port permission.
+- Separate RX (blue) and TX (orange) decoded text, current Morse sequences and activity indicators.
+- Received station speed reported independently of local keyer speed.
+- Straight, Iambic A and Iambic B commands; configurable 5–40 WPM (firmware default 13 WPM).
+- Independent 600 Hz computer RX and TX audio with separate volume controls (defaults 60% RX and 20% TX).
+- Hide decoded text for copying practice, clear device text and save both displayed buffers to `ditnode-cw.txt`.
 - Serial diagnostics and manual connection/disconnection.
 
-The initial prototype has successfully displayed decoded Morse in the browser. Browser audio has also been observed working with Rev 3 Connect, with noticeable latency before the low-latency adjustment. The current browser code reduces the initial scheduling buffer from 180 ms to 20 ms and requests interactive audio latency. End-to-end latency has not been measured.
+**November 27, 2026 milestone:** The maintainer reports successful operation of the paired firmware v0.6.0-alpha and Connect v0.2.0-alpha on two Rev 0.1 prototypes, following earlier successful local decoding and Ethernet audio tests. The browser retains a 20 ms initial scheduling offset and interactive audio latency preference; measured end-to-end latency and exhaustive reliability testing remain outstanding.
 
 ## ![Requirements](docs/assets/headings/requirements.svg)
 
@@ -45,17 +46,17 @@ Windows is the development environment used so far. Other desktop operating syst
 
 ## ![Firmware compatibility](docs/assets/headings/firmware-compatibility.svg)
 
-| Feature | Diagnostic Rev 3 | Diagnostic Rev 3 Connect |
-| --- | --- | --- |
-| Physical keyer, OLED and headphone sidetone | Yes | Yes |
-| Browser decoded text | Yes | Yes |
-| Browser keyer commands | Supported | Supported |
-| Device-reported keyer status and current Morse | No | Yes |
-| Computer-generated audio | No | Yes |
+| Feature | Diagnostic Rev 3 | Rev 3 Connect | v0.6.0-alpha |
+| --- | --- | --- | --- |
+| Physical keyer, OLED and headphones | Yes | Yes | Yes |
+| Browser TX text and keyer commands | Yes | Yes | Yes |
+| Browser TX audio and live status | No | Yes | Yes |
+| Browser RX text, status and audio | No | No | Yes |
+| Separate RX/TX OLED decoding | No | No | Yes |
 
-Start with your existing working Rev 3 firmware for a text-only test. For browser audio and live status, use the optional `DitNode_Diagnostic_Rev3_Connect.ino` sketch in this repository’s `DitNode_Diagnostic_Rev3_Connect/` folder, or obtain it from the firmware repository once it is published there. The firmware repository is intended to be the authoritative source. Preserve the original Rev 3 sketch separately.
+**Recommended:** [DitNode firmware v0.6.0-alpha source](https://github.com/kj6gcs/ditnode-firmware), sketch `DitNode_v060/DitNode_v060.ino`. The firmware repository is the authoritative source. Older firmware supports local features only; the new `DITNODE2` Ethernet packet format is incompatible with Rev 3. Flash both physical devices with v0.6.0-alpha for the new LAN features.
 
-To upload the Connect sketch, disconnect the browser, open the sketch in Arduino IDE, select **ESP32 Dev Module** and the correct COM port, then verify and upload. Close Serial Monitor before reconnecting the browser. No GPIO changes are required.
+Disconnect the browser, open the sketch in Arduino IDE, select **ESP32 Dev Module** and the correct COM port, verify and upload. Close Serial Monitor before reconnecting. No GPIO changes are required. Preserve older working sketches for rollback.
 
 ## ![Getting started](docs/assets/headings/getting-started.svg)
 
@@ -83,8 +84,9 @@ py -m http.server 8000 --bind 127.0.0.1
 3. Click **Connect DitNode**, select the device's serial port, and grant permission.
 4. Send Morse with your paddles or straight key (select Straight mode for a straight key).
 5. Set the desired WPM and mode, then click **Apply settings** with paddles released.
-6. With Rev 3 Connect firmware, click **Enable audio** and start at low volume.
-7. Click **Disconnect** when finished. Press Ctrl+C in the server terminal to stop it.
+6. Click **Enable audio** with compatible telemetry-enabled firmware and start at low RX/TX volumes.
+7. For a two-node test, connect both v0.6.0-alpha devices to the same DHCP-enabled LAN. Send from the other device and check RX text, computer audio and headphones.
+8. Click **Disconnect** when finished. Press Ctrl+C in the server terminal to stop it.
 
 The server listens only on the local computer. Keep it running while using the application. Use localhost rather than opening the HTML directly or accessing the server via an ordinary insecure LAN address.
 
@@ -92,26 +94,29 @@ The server listens only on the local computer. Keep it running while using the a
 
 ```mermaid
 flowchart LR
-  K[Physical CW key] --> F[ESP32 keyer]
-  F --> D[OLED decoder]
+  K[Local CW key] --> F[Connected DitNode]
+  R[Second DitNode] <-->|UDP 7373| F
+  F --> D[OLED RX and TX]
   F --> A[DAC and headphones]
   F --> S[USB serial telemetry]
   S --> B[Browser Web Serial]
-  B --> T[Decoded text and status]
-  B --> W[Web Audio 600 Hz sidetone]
+  B --> T[RX and TX text and status]
+  B --> W[Independent Web Audio tones]
   B -->|Keyer commands| F
 ```
 
-The ESP32 generates keying timing and the physical sidetone. The browser receives structured serial lines; it does not capture analog headphone audio or independently decode audio. Instead, it displays the firmware's decoded text and recreates keying audio from timestamped transitions. The browser sends ASCII commands back to configure the keyer.
+The ESP32 performs keying and decoding. The devices exchange keying states, timestamps and configured sending speed over Ethernet. Connect displays the firmware's decoded buffers and reconstructs audio from timestamped USB transitions; it does not capture analog audio or independently decode audio. The browser sends ASCII configuration commands, not CW input.
 
-| Serial message | Meaning |
+| Serial message example | Meaning |
 | --- | --- |
-| `[CW] CQ DE KJ6GCS` | Current rolling decoded text |
-| `[EDGE] 12345 1` | Key down, device time in milliseconds |
-| `[EDGE] 12437 0` | Key up |
-| `[STATE] 13 2 0 _` | WPM, mode (0 straight, 1 A, 2 B), key state, current Morse (`_` means empty) |
+| `[CW] CQ DE KJ6GCS` | Rolling TX text |
+| `[EDGE] 12345 1` / `[EDGE] 12437 0` | TX key down/up, milliseconds |
+| `[STATE] 13 2 0 _` | Local WPM, mode (0 straight, 1 A, 2 B), key state, Morse |
+| `[RXCW] GM` | Rolling RX text |
+| `[RXEDGE] 12345 1` / `[RXEDGE] 12437 0` | RX key down/up, milliseconds |
+| `[RXSTATE] 8 0 _` | Sender WPM, RX key state, Morse |
 
-Example commands: `a`, `b`, `straight`, `wpm 13`, `clear`. Commands are newline-terminated. EDGE and STATE are provided by Rev 3 Connect only. The audio scheduler uses device-relative timestamps and an initial 20 ms scheduling offset; this is not a guarantee of 20 ms total latency.
+`_` means an empty Morse sequence. Commands: `a`, `b`, `straight`, `wpm 13`, `clear` (newline-terminated). The browser schedules RX and TX independently with an initial 20 ms offset; actual latency depends on serial, network, browser and audio hardware.
 
 ## ![Troubleshooting](docs/assets/headings/troubleshooting.svg)
 
@@ -120,23 +125,24 @@ Example commands: `a`, `b`, `straight`, `wpm 13`, `clear`. Commands are newline-
 | Web Serial unavailable | Use desktop Chrome/Edge and localhost; verify browser permissions. |
 | Port busy or cannot open | Close Arduino Serial Monitor and other serial applications. Disconnect and reconnect. |
 | ESP32 resets on connection | Some USB serial adapters toggle reset lines when opening the port. Allow startup to finish. |
-| Text works but computer audio does not | Confirm Rev 3 Connect firmware, click Enable audio, check browser/Windows audio output and volume. |
+| Text works but computer audio does not | Confirm telemetry-enabled firmware, click Enable audio, check browser/Windows audio output and the appropriate volume slider. |
 | Audible delay | Use the low-latency `index.html`, hard refresh (Ctrl+Shift+R), use wired speakers/headphones if possible. Local DAC sidetone remains the preferred timing reference. |
+| No remote RX | Flash both nodes with v0.6.0-alpha, verify same LAN, DHCP, UDP port 7373 and RX volume; test remote headphones first. |
 | No live status | Original Rev 3 does not emit STATE/EDGE telemetry. Check firmware and diagnostics. |
 | Settings do not persist | Current firmware settings are not saved across power cycles. |
 | Port 8000 already in use | Start Python on 8001 instead and open http://localhost:8001. |
 
 ## ![Limitations and roadmap](docs/assets/headings/limitations-and-roadmap.svg)
 
-The displayed text mirrors the firmware's rolling 63-character buffer; saving it is not a full session transcript. Computer audio includes a two-second safety cutoff for a single sustained mark and is not intended for arbitrary long straight-key tones. Serial delivery, browser scheduling and audio hardware may introduce latency or jitter. There is no remote CW decoding, browser keying input, public channel system, or hardware-to-internet relay yet. Full mode behavior and longer-duration reliability remain to be tested.
+Each RX/TX text area mirrors a rolling 63-character firmware buffer; exported text is not a complete session transcript. Computer audio has a two-second safety cutoff for a single sustained mark. Serial delivery and audio scheduling can introduce latency or jitter. LAN transport is experimental UDP, supports one peer, and may lose elements. RX decoding uses the sender's configured speed, not adaptive straight-key speed estimation. Settings are not persistent across power cycles.
 
-Planned development includes bidirectional browser keying, persistent settings, richer transcript handling, improved timing telemetry, local Ethernet validation, and a shared protocol for future virtual CW channels. Public internet communication will require a separate relay and security design.
+Planned development includes full session transcripts, browser CW keying, persistent settings, adaptive RX timing, packet recovery, selectable prosign decoding and shared virtual CW channels. Public internet communication will require a separate relay and security design. Connect is currently a local USB companion, not an internet relay.
 
 ## ![Licensing and contributions](docs/assets/headings/licensing-and-contributions.svg)
 
 Original DitNode firmware is designated GPL-3.0-only; see the [firmware license](https://github.com/kj6gcs/ditnode-firmware/blob/main/LICENSE). Original hardware design materials are separately governed by DCHL v1.0; see the [hardware license](https://github.com/kj6gcs/ditnode-hardware/blob/main/LICENSE). Neither license automatically determines the terms for the separate Connect browser application.
 
-The original browser application (`index.html`) and accompanying original Connect documentation and heading artwork are released under the [MIT License](LICENSE). You may use, study, modify, redistribute and sell copies subject to preservation of the copyright and permission notices as required by MIT. This does not grant rights to project trademarks or separately licensed hardware. The bundled `DitNode_Diagnostic_Rev3_Connect/` sketch remains GPL-3.0-only; its full license is in [LICENSE-FIRMWARE](LICENSE-FIRMWARE). Third-party components remain subject to their own terms.
+The original browser application (`index.html`) and accompanying original Connect documentation and heading artwork are released under the [MIT License](LICENSE). You may use, study, modify, redistribute and sell copies subject to preservation of the copyright and permission notices as required by MIT. This does not grant rights to project trademarks or separately licensed hardware. If the historical `DitNode_Diagnostic_Rev3_Connect/` sketch remains in this repository, it is GPL-3.0-only under [LICENSE-FIRMWARE](LICENSE-FIRMWARE). Current firmware is maintained in the separate firmware repository. Third-party components remain subject to their own terms.
 
 Feedback, issue reports and suggestions are welcome. Contact: [KJ6GCS.com](https://kj6gcs.com) or kj6gcs@gmail.com.
 
