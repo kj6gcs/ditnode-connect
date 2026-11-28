@@ -2,7 +2,7 @@
 
 **Local Edition | A browser-based CW interface for DitNode**
 
-*Experimental software · v0.2.0-alpha · Hardware Rev 0.1*
+*Experimental software · v0.3.0-alpha · Hardware Rev 0.1 + optional CTRL1*
 
 ![Build | Experiment | Transmit | Share](docs/assets/tagline.svg)
 
@@ -12,7 +12,7 @@
 
 DitNode Connect is a local browser-based interface for the DitNode modular CW communications and training platform. It connects a physical ESP32 DitNode to a computer over its existing USB serial connection, displays independent received (RX) and transmitted (TX) Morse text, and provides keyer controls. With compatible firmware, it reconstructs both audio streams using Web Audio. Two physical DitNodes can exchange CW over a local Ethernet network; the browser monitors the connected device over USB.
 
-Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.2.0-alpha development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
+Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.3.0-alpha development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
 
 ## ![Related projects](docs/assets/headings/related-projects.svg)
 
@@ -29,11 +29,13 @@ Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.2.0-alpha de
 - Separate RX (blue) and TX (orange) decoded text, current Morse sequences and activity indicators.
 - Received station speed reported independently of local keyer speed.
 - Straight, Iambic A and Iambic B commands; configurable 5–40 WPM (firmware default 13 WPM).
-- Independent 600 Hz computer RX and TX audio with separate volume controls (defaults 60% RX and 20% TX).
+- Independent computer RX and TX audio: adjustable 300–1,000 Hz tones (600 Hz defaults), separate volume controls (defaults 60% RX and 20% TX), and local test tones.
+- Browser tone and volume preferences saved in localStorage when available.
+- With Alpha Seven: USB adjustment and preview of physical headphone RX/TX tones, independent of computer audio.
 - Hide decoded text for copying practice, clear device text and save both displayed buffers to `ditnode-cw.txt`.
 - Serial diagnostics and manual connection/disconnection.
 
-**November 27, 2026 milestone:** The maintainer reports successful operation of the paired firmware v0.6.0-alpha and Connect v0.2.0-alpha on two Rev 0.1 prototypes, following earlier successful local decoding and Ethernet audio tests. The browser retains a 20 ms initial scheduling offset and interactive audio latency preference; measured end-to-end latency and exhaustive reliability testing remain outstanding.
+**November 27, 2026 milestone:** The maintainer reports successful operation of the paired firmware v0.6.0-alpha and Connect v0.2.0-alpha on two Rev 0.1 prototypes, following earlier successful local decoding and Ethernet audio tests. **Alpha Seven update:** The maintainer reports all adjustable-tone release checks passed, including device and browser tone controls, persistence, OLED menu navigation and continued Ethernet operation. The browser retains a 20 ms initial scheduling offset and interactive audio latency preference; measured end-to-end latency and exhaustive reliability testing remain outstanding.
 
 ## ![Requirements](docs/assets/headings/requirements.svg)
 
@@ -46,15 +48,17 @@ Windows is the development environment used so far. Other desktop operating syst
 
 ## ![Firmware compatibility](docs/assets/headings/firmware-compatibility.svg)
 
-| Feature | Diagnostic Rev 3 | Rev 3 Connect | v0.6.0-alpha |
-| --- | --- | --- | --- |
-| Physical keyer, OLED and headphones | Yes | Yes | Yes |
-| Browser TX text and keyer commands | Yes | Yes | Yes |
-| Browser TX audio and live status | No | Yes | Yes |
-| Browser RX text, status and audio | No | No | Yes |
-| Separate RX/TX OLED decoding | No | No | Yes |
+| Feature | Diagnostic Rev 3 | Rev 3 Connect | v0.6.0-alpha | v0.7.0-alpha |
+| --- | --- | --- | --- | --- |
+| Physical keyer, OLED and headphones | Yes | Yes | Yes | Yes |
+| Browser TX text and keyer commands | Yes | Yes | Yes | Yes |
+| Browser TX audio and live status | No | Yes | Yes | Yes |
+| Browser RX text, status and audio | No | No | Yes | Yes |
+| Separate RX/TX OLED decoding | No | No | Yes | Yes |
+| Adjustable physical headphone tones over USB | No | No | No | Yes |
+| Persistent device settings and CTRL1 menu | No | No | No | Yes (CTRL1 hardware required for menu) |
 
-**Recommended:** [DitNode firmware v0.6.0-alpha source](https://github.com/kj6gcs/ditnode-firmware), sketch `DitNode_v060/DitNode_v060.ino`. The firmware repository is the authoritative source. Older firmware supports local features only; the new `DITNODE2` Ethernet packet format is incompatible with Rev 3. Flash both physical devices with v0.6.0-alpha for the new LAN features.
+**Recommended:** [DitNode firmware v0.7.0-alpha source](https://github.com/kj6gcs/ditnode-firmware), sketch `DitNode_v070/DitNode_v070.ino`. The firmware repository is the authoritative source. Alpha Six supports RX/TX browser audio and text, including browser-side tone adjustment, but not device tone configuration. Alpha Six and Seven retain the same `DITNODE2` Ethernet packet format; Rev 3 is incompatible with that LAN protocol. Set `CTRL1_ENABLED` to `false` before compiling for a board without the CTRL1 pull-ups.
 
 Disconnect the browser, open the sketch in Arduino IDE, select **ESP32 Dev Module** and the correct COM port, verify and upload. Close Serial Monitor before reconnecting. No GPIO changes are required. Preserve older working sketches for rollback.
 
@@ -85,8 +89,10 @@ py -m http.server 8000 --bind 127.0.0.1
 4. Send Morse with your paddles or straight key (select Straight mode for a straight key).
 5. Set the desired WPM and mode, then click **Apply settings** with paddles released.
 6. Click **Enable audio** with compatible telemetry-enabled firmware and start at low RX/TX volumes.
-7. For a two-node test, connect both v0.6.0-alpha devices to the same DHCP-enabled LAN. Send from the other device and check RX text, computer audio and headphones.
-8. Click **Disconnect** when finished. Press Ctrl+C in the server terminal to stop it.
+7. Adjust computer RX/TX frequencies and volumes independently; use the computer test tones to preview the pitch.
+8. On Alpha Seven, adjust the device RX/TX frequencies, apply the settings and optionally preview them through the headphones. Device previews do not transmit CW.
+9. For a two-node test, connect both compatible Alpha Six/Seven devices to the same DHCP-enabled LAN. Send from the other device and check RX text, computer audio and headphones.
+10. Click **Disconnect** when finished. Press Ctrl+C in the server terminal to stop it.
 
 The server listens only on the local computer. Keep it running while using the application. Use localhost rather than opening the HTML directly or accessing the server via an ordinary insecure LAN address.
 
@@ -102,7 +108,7 @@ flowchart LR
   S --> B[Browser Web Serial]
   B --> T[RX and TX text and status]
   B --> W[Independent Web Audio tones]
-  B -->|Keyer commands| F
+  B -->|Keyer and tone commands| F
 ```
 
 The ESP32 performs keying and decoding. The devices exchange keying states, timestamps and configured sending speed over Ethernet. Connect displays the firmware's decoded buffers and reconstructs audio from timestamped USB transitions; it does not capture analog audio or independently decode audio. The browser sends ASCII configuration commands, not CW input.
@@ -115,8 +121,9 @@ The ESP32 performs keying and decoding. The devices exchange keying states, time
 | `[RXCW] GM` | Rolling RX text |
 | `[RXEDGE] 12345 1` / `[RXEDGE] 12437 0` | RX key down/up, milliseconds |
 | `[RXSTATE] 8 0 _` | Sender WPM, RX key state, Morse |
+| `[TONES] 700 500` | Device TX and RX headphone frequencies in Hz (Alpha Seven) |
 
-`_` means an empty Morse sequence. Commands: `a`, `b`, `straight`, `wpm 13`, `clear` (newline-terminated). The browser schedules RX and TX independently with an initial 20 ms offset; actual latency depends on serial, network, browser and audio hardware.
+`_` means an empty Morse sequence. Commands: `a`, `b`, `straight`, `wpm 13`, `clear` (newline-terminated). Alpha Seven adds `txtone 700`, `rxtone 500`, and `testtone 550` (300–1,000 Hz). Device controls are enabled upon receipt of `[TONES]` telemetry. The browser schedules RX and TX independently with an initial 20 ms offset; actual latency depends on serial, network, browser and audio hardware.
 
 ## ![Troubleshooting](docs/assets/headings/troubleshooting.svg)
 
@@ -127,16 +134,17 @@ The ESP32 performs keying and decoding. The devices exchange keying states, time
 | ESP32 resets on connection | Some USB serial adapters toggle reset lines when opening the port. Allow startup to finish. |
 | Text works but computer audio does not | Confirm telemetry-enabled firmware, click Enable audio, check browser/Windows audio output and the appropriate volume slider. |
 | Audible delay | Use the low-latency `index.html`, hard refresh (Ctrl+Shift+R), use wired speakers/headphones if possible. Local DAC sidetone remains the preferred timing reference. |
-| No remote RX | Flash both nodes with v0.6.0-alpha, verify same LAN, DHCP, UDP port 7373 and RX volume; test remote headphones first. |
+| No remote RX | Use compatible v0.6.0-alpha or v0.7.0-alpha firmware on both nodes, verify same LAN, DHCP, UDP port 7373 and RX volume; test remote headphones first. |
 | No live status | Original Rev 3 does not emit STATE/EDGE telemetry. Check firmware and diagnostics. |
-| Settings do not persist | Current firmware settings are not saved across power cycles. |
+| Device tone controls unavailable | Confirm Alpha Seven firmware and `[TONES]` telemetry; Alpha Six supports computer tone adjustment only. |
+| Settings do not persist | Alpha Seven saves device settings after about 1.5 seconds without changes while idle; older firmware does not. Computer preferences depend on browser localStorage. |
 | Port 8000 already in use | Start Python on 8001 instead and open http://localhost:8001. |
 
 ## ![Limitations and roadmap](docs/assets/headings/limitations-and-roadmap.svg)
 
-Each RX/TX text area mirrors a rolling 63-character firmware buffer; exported text is not a complete session transcript. Computer audio has a two-second safety cutoff for a single sustained mark. Serial delivery and audio scheduling can introduce latency or jitter. LAN transport is experimental UDP, supports one peer, and may lose elements. RX decoding uses the sender's configured speed, not adaptive straight-key speed estimation. Settings are not persistent across power cycles.
+Each RX/TX text area mirrors a rolling 63-character firmware buffer; exported text is not a complete session transcript. Computer audio has a two-second safety cutoff for a single sustained mark. Serial delivery and audio scheduling can introduce latency or jitter. LAN transport is experimental UDP, supports one peer, and may lose elements. RX decoding uses the sender's configured speed, not adaptive straight-key speed estimation. Alpha Seven stores device settings locally; older firmware does not. Browser audio preferences are local to the browser and origin.
 
-Planned development includes full session transcripts, browser CW keying, persistent settings, adaptive RX timing, packet recovery, selectable prosign decoding and shared virtual CW channels. Public internet communication will require a separate relay and security design. Connect is currently a local USB companion, not an internet relay.
+Planned development includes full session transcripts, browser CW keying, Wi-Fi setup and automatic Ethernet/Wi-Fi selection, adaptive RX timing, packet recovery, selectable prosign decoding and shared virtual CW channels. Public internet communication will require a separate relay and security design. Connect is currently a local USB companion, not an internet relay.
 
 ## ![Licensing and contributions](docs/assets/headings/licensing-and-contributions.svg)
 
