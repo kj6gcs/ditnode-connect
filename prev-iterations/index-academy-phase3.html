@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Robby Wideman (KJ6GCS). MIT license; see LICENSE. --><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DitNode Connect | KJ6GCS</title>
+<style>
+*{box-sizing:border-box}body{background:#101010;color:#eaeaea;font:16px system-ui;margin:0}main{max-width:900px;margin:auto;padding:24px}header{border-bottom:2px solid #ff7900;padding-bottom:20px}h1,h2,strong{color:#ff7900}h1{font-size:2.5rem;margin:12px 0}h2{font-size:1.15rem;margin-top:0}small,.muted{color:#aaa}section{background:#1c1c1c;border:1px solid #444;border-radius:12px;margin:20px 0;padding:20px}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}button,input,select{font:inherit;color:#eee;background:#292929;border:1px solid #777;border-radius:6px;padding:9px}button{cursor:pointer}button.primary{background:#ff7900;color:#111;font-weight:bold;border-color:#ff7900}button:disabled{opacity:.45;cursor:default}label{display:inline-flex;align-items:center;gap:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0b0b;border-radius:8px;padding:16px;min-height:90px;font:1.3rem monospace;color:#ffb36b}#log{max-height:180px;overflow:auto;font-size:.8rem;color:#aaa}#status{font-weight:bold}footer{color:#ff7900;text-align:center;font-size:.85rem;letter-spacing:.07em}input[type=number]{width:75px}a{color:#ff7900}
+</style><main><header><strong>KJ6GCS / EXPERIMENTAL SOFTWARE</strong><h1>DitNode Connect</h1><div>v0.3.0-alpha • Academy Phase 3 preview • Local USB terminal</div></header>
+<section><h2>Device connection</h2><div class="row"><button class="primary" id="connect">Connect DitNode</button><button id="disconnect" disabled>Disconnect</button><span id="status" role="status">Disconnected</span></div><p class="muted" id="support">Close Arduino Serial Monitor before connecting. Select your ESP32 COM port.</p></section>
+<section><h2 style="color:#55b8ff">RX — Receive</h2><div class="row"><span id="rxstate">Waiting for RX telemetry</span><span id="rxmark"></span></div><p>Current Morse: <span id="rxmorse">—</span></p><pre id="rxtext" style="color:#55b8ff" aria-label="Received Morse">Waiting for CW…</pre></section><section><h2>TX — Transmit</h2><div class="row"><span id="state">Waiting for device status</span><span id="mark"></span></div><p class="muted">Current Morse: <strong id="morse">—</strong></p><pre id="text" aria-label="Decoded Morse">Waiting for CW…</pre><div class="row"><button id="clear" disabled>Clear device text</button><button id="save">Save displayed text</button><label><input type="checkbox" id="show" checked> Show decoded text</label></div><p class="muted">Mirrors the device's rolling 63-character display; not a full session transcript.</p></section>
+<section><h2>Keyer controls</h2><div class="row"><label>Mode <select id="mode"><option value="straight">Straight</option><option value="a">Iambic A</option><option value="b" selected>Iambic B</option></select></label><label>WPM <input type="number" id="wpm" min="5" max="40" value="13"></label><button id="apply" disabled>Apply settings</button></div><p class="muted">Settings apply once paddles are released. Rev 3 Connect reports actual applied settings.</p></section>
+<section><h2>Computer audio</h2><button id="audio">Enable audio</button>
+<div class="row"><label>RX volume <input type="range" id="rxvolume" min="0" max="100" value="60"></label><label>RX tone <input type="range" id="rxhz" min="300" max="1000" step="25" value="600"><output id="rxhzout">600 Hz</output></label><button id="rxpreview">Test RX</button></div>
+<div class="row"><label>TX volume <input type="range" id="volume" min="0" max="100" value="20"></label><label>TX tone <input type="range" id="txhz" min="300" max="1000" step="25" value="600"><output id="txhzout">600 Hz</output></label><button id="txpreview">Test TX</button></div>
+<p class="muted">Computer preferences are stored in this browser when local storage is available. Computer tones are independent of device tones.</p></section>
+<section><h2>DitNode headphone tones</h2><p id="tonestatus" class="muted">Requires Alpha Seven with tone telemetry.</p><div class="row"><label>RX Hz <input type="number" id="devrx" min="300" max="1000" value="600" disabled></label><label>TX Hz <input type="number" id="devtx" min="300" max="1000" value="600" disabled></label><button id="applytones" disabled>Apply device tones</button><button id="devpreviewrx" disabled>Test RX</button><button id="devpreviewtx" disabled>Test TX</button></div><p class="muted">Device previews play in physical headphones only, not over Ethernet. Settings save on the device when idle.</p></section>
+<section id="academy"><h2>DitNode Academy <small>Phase 3 preview</small></h2>
+<p id="acadstatus" role="status" class="muted">Connect a DitNode to discover its exercises.</p>
+<div class="row"><label>Exercise <select id="acadexercise" disabled><option value="">Waiting for device</option></select></label><button class="primary" id="acadstart" disabled>Start practice</button><button id="acadstop" disabled>Return to operate</button><button id="acadhint" disabled>Show hint</button></div>
+<div style="background:#101010;border:1px solid #444;border-radius:8px;padding:16px;margin-top:14px;text-align:center"><div id="acadpromptlabel" class="muted">Practice prompt</div><div id="acadprompt" style="font-size:3.5rem;font-weight:bold;color:#ff7900;line-height:1.2" aria-live="polite">—</div><div id="acadcode" style="font:1.5rem monospace;color:#ffb36b;min-height:1.8em"></div></div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><span id="acadprogress">0 / 0 answered</span><span id="acadscore">0 correct · — accuracy</span></div><progress id="acadbar" max="10" value="0" style="width:100%;accent-color:#ff7900"></progress>
+<div class="row" id="acadrxcontrols" hidden><label>Answer <input id="acadanswer" maxlength="1" size="4" placeholder="A-Z" autocomplete="off"></label><button id="acadsubmit" disabled>Submit answer</button><button id="acadrepeat" disabled>Replay prompt</button></div><p id="acadfeedback" role="status">Set your speed and keyer mode before starting.</p><p class="muted" id="acadroute">Practice prompts, answers and scores originate on the ESP32. Sending uses the physical key; receiving uses typed answers or CTRL1. Live LAN keying and reception pause during practice; USB sidetone remains available. Closing the browser does not end the session.</p></section><section><h2>System diagnostics <small>Development preview</small></h2><div class="row"><button id="sysrefresh" disabled>Read device memory</button><span id="sysstatus" role="status">Connect a DitNode to request a snapshot.</span></div><pre id="sysdata" style="font-size:1rem;color:#eee;min-height:0" aria-live="polite">No measurements yet.</pre><p class="muted">All numbers come from the connected ESP32. Free sketch space is the Arduino update-space estimate, not unused space in the running application partition. Use the Arduino compile report for the application limit.</p></section><section><h2>Serial diagnostics</h2><pre id="log"></pre></section><footer>BUILD | EXPERIMENT | TRANSMIT | SHARE</footer></main>
+<script>
+'use strict';const $=id=>document.getElementById(id);let port,reader,writer,readTask,closing=false,decoded='',pending='',ctx,osc,gain,enabled=false,offset=null,lastEdge=null,lastState=0,telemetry=false;const enc=new TextEncoder();let rxdecoded='',rxosc,rxgain,rxoffset=null,rxlast=null,rxlastState=0;
+function status(s){$('status').textContent=s}function controls(on){for(const id of ['disconnect','clear','apply','sysrefresh'])$(id).disabled=!on;$('connect').disabled=on||!navigator.serial}function log(s){$('log').textContent=($('log').textContent+s+'\n').slice(-7000);$('log').scrollTop=$('log').scrollHeight}function render(){$('rxtext').textContent=$('show').checked?(rxdecoded||'Waiting for CW…'):'Decoder hidden';$('text').textContent=$('show').checked?(decoded||'Waiting for CW…'):'Decoder hidden'}
+function rxSilence(){if(ctx&&rxgain){rxgain.gain.cancelScheduledValues(ctx.currentTime);rxgain.gain.setTargetAtTime(0,ctx.currentTime,.005)}rxoffset=rxlast=null}
+function rxEdge(ms,down){if(!enabled||!ctx)return;const now=ctx.currentTime;if(rxoffset===null||rxlast===null||ms<rxlast||now-(rxoffset+ms/1000)>.08){rxSilence();rxoffset=now+.02-ms/1000}rxlast=ms;const t=Math.max(now+.005,rxoffset+ms/1000);rxgain.gain.cancelScheduledValues(t);rxgain.gain.setTargetAtTime(down?Number($('rxvolume').value)/100*.22:0,t,.004);if(down)rxgain.gain.setTargetAtTime(0,t+2,.005)}
+function silence(){if(ctx&&gain){gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setTargetAtTime(0,ctx.currentTime,.005)}offset=null;lastEdge=null}
+function edge(ms,down){if(!enabled||!ctx)return;const now=ctx.currentTime;if(offset===null||lastEdge===null||ms<lastEdge||now-(offset+ms/1000)>.08){silence();offset=now+.02-ms/1000}lastEdge=ms;const t=Math.max(now+.005,offset+ms/1000);gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(down?Number($('volume').value)/100*.22:0,t,.004);if(down)gain.gain.setTargetAtTime(0,t+2,.005)}
+let toneSupported=false, toneReported='';
+function toneControls(on){toneSupported=on;for(const id of ['devrx','devtx','applytones','devpreviewrx','devpreviewtx'])$(id).disabled=!on;if(!on){toneReported='';$('tonestatus').textContent='Requires Alpha Seven with tone telemetry.'}}
+let sysTimer=null;
+function resetSystem(){clearTimeout(sysTimer);sysTimer=null;$('sysstatus').textContent='Connect a DitNode to request a snapshot.';$('sysdata').textContent='No measurements yet.';}
+function systemLine(s){
+  const m=s.match(/^\[SYSINFO\] (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$/);
+  if(!m)return false;
+  clearTimeout(sysTimer);sysTimer=null;
+  const [flash,sketch,update,heap,free,min,largest,psram,psfree,uptime]=m.slice(1).map(Number);
+  const kib=n=>(n/1024).toFixed(1)+' KiB ('+n.toLocaleString()+' bytes)';
+  $('sysdata').textContent=[['Physical flash',kib(flash)],['Running sketch',kib(sketch)],['Update space estimate',kib(update)],['Internal heap total',kib(heap)],['Internal heap free',kib(free)+(heap?' ('+(100*free/heap).toFixed(1)+'%)':'')],['Minimum free heap since boot',kib(min)],['Largest free heap block',kib(largest)],['PSRAM total / free',psram?kib(psram)+' / '+kib(psfree):'Not detected'],['Uptime',Math.floor(uptime/1000)+' s']].map(([k,v])=>k+': '+v).join('\n');
+  $('sysstatus').textContent='Snapshot received '+new Date().toLocaleTimeString();return true;
+}
+function line(s){if(academyLine(s)||systemLine(s))return;let t=s.match(/^\[TONES\] (\d+) (\d+)$/);if(t){if(!toneSupported){toneControls(true);$('devtx').value=t[1];$('devrx').value=t[2]}let report='Device: TX '+t[1]+' Hz · RX '+t[2]+' Hz';if(report!==toneReported){toneReported=report;$('tonestatus').textContent=report}return}if(s.startsWith('[RXCW] ')){rxdecoded=s.slice(7);render();return}let r=s.match(/^\[RXEDGE\] (\d+) ([01])$/);if(r){rxEdge(Number(r[1]),r[2]==='1');return}r=s.match(/^\[RXSTATE\] (\d+) ([01]) ([.\-_]+)$/);if(r){rxlastState=Date.now();$('rxstate').textContent='RX speed: '+r[1]+' WPM';$('rxmark').textContent=r[2]==='1'?'● RX':'○ Idle';$('rxmorse').textContent=r[3]==='_'?'—':r[3];return}if(s.startsWith('[CW] ')){decoded=s.slice(5);render();return}let m=s.match(/^\[EDGE\] (\d+) ([01])$/);if(m){edge(Number(m[1]),m[2]==='1');return}m=s.match(/^\[STATE\] (\d+) ([012]) ([01]) ([.\-_]+)$/);if(m){telemetry=true;lastState=Date.now();$('state').textContent=m[1]+' WPM · '+['STRAIGHT','IAMBIC A','IAMBIC B'][Number(m[2])];$('mark').textContent=m[3]==='1'?'● TX':'○ Idle';$('morse').textContent=m[4]==='_'?'—':m[4];return}log(s)}
+async function send(s){if(!writer)return;try{await writer.write(enc.encode(s+'\n'));log('> '+s)}catch(e){log('Write error: '+e.message)}}
+async function readLoop(){const decoder=new TextDecoder();try{while(!closing){const {value,done}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});let parts=pending.split('\n');pending=parts.pop();if(pending.length>8192)pending='';for(const s of parts)line(s.replace(/\r$/,''))}}catch(e){if(!closing)log('Read error: '+e.message)}finally{if(!closing)setTimeout(disconnect,0)}}
+async function disconnect(){if(closing)return;closing=true;resetAcademy();resetSystem();toneControls(false);silence();rxSilence();rxlastState=0;$('rxstate').textContent='Waiting for RX telemetry';$('rxmark').textContent='';$('rxmorse').textContent='—';try{await reader?.cancel()}catch{}try{await readTask}catch{}try{reader?.releaseLock()}catch{}try{writer?.releaseLock()}catch{}try{await port?.close()}catch{}reader=writer=port=readTask=null;controls(false);status('Disconnected');$('state').textContent='Waiting for device status';$('mark').textContent='';$('morse').textContent='—';closing=false}
+$('connect').onclick=async()=>{if(port||closing)return;$('connect').disabled=true;try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});reader=port.readable.getReader();writer=port.writable.getWriter();pending='';decoded='';rxdecoded='';rxlastState=0;telemetry=false;render();status('Connected · 115200 baud');controls(true);readTask=readLoop();discoverAcademy()}catch(e){log(e.message);await disconnect()}};$('disconnect').onclick=disconnect;
+$('apply').onclick=async()=>{const w=Number($('wpm').value);if(!Number.isInteger(w)||w<5||w>40){log('Enter 5–40 WPM');return}await send($('mode').value);await send('wpm '+w)};$('clear').onclick=()=>{decoded='';rxdecoded='';render();send('clear')};$('show').onchange=render;$('save').onclick=()=>{const url=URL.createObjectURL(new Blob(['RX: '+rxdecoded+'\nTX: '+decoded+'\n'],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='ditnode-cw.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('audio').onclick=async()=>{if(enabled){enabled=false;silence();rxSilence();stopAcademyAudio();$('audio').textContent='Enable audio';return}try{if(!ctx)ctx=new AudioContext({latencyHint:"interactive"});if(!osc){osc=ctx.createOscillator();osc.frequency.value=Number($('txhz').value);gain=ctx.createGain();gain.gain.value=0;osc.connect(gain).connect(ctx.destination);osc.start();rxosc=ctx.createOscillator();rxosc.frequency.value=Number($('rxhz').value);rxgain=ctx.createGain();rxgain.gain.value=0;rxosc.connect(rxgain).connect(ctx.destination);rxosc.start()}await ctx.resume();enabled=true;$('audio').textContent='Mute audio'}catch(e){log(e.message)}};setInterval(()=>{if(telemetry&&Date.now()-lastState>700){silence();$('mark').textContent='Status stale'}if(rxlastState&&Date.now()-rxlastState>700){rxSilence();$('rxmark').textContent='Status stale'}},250);if(!navigator.serial){$('support').textContent='Web Serial unavailable. Open http://localhost:8000 in desktop Chrome or Edge.';controls(false)}
+
+for(const id of ['rxhz','txhz','rxvolume','volume']){
+  const el=$(id);try{const saved=localStorage.getItem('ditnode-'+id);if(saved!==null)el.value=saved}catch{}
+  const update=()=>{try{localStorage.setItem('ditnode-'+id,el.value)}catch{};if(id.endsWith('hz')){ $(id+'out').textContent=el.value+' Hz';const o=id==='rxhz'?rxosc:osc;if(o&&ctx)o.frequency.setTargetAtTime(Number(el.value),ctx.currentTime,.005)}};
+  el.addEventListener('input',update);update();
+}
+let previewOsc=null;
+async function preview(which){try{if(!ctx)ctx=new AudioContext({latencyHint:'interactive'});await ctx.resume();if(previewOsc){try{previewOsc.stop()}catch{}}const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;o.frequency.value=Number($(which+'hz').value);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(Number($(which==='rx'?'rxvolume':'volume').value)/100*.22,now+.015);g.gain.setTargetAtTime(0,now+.30,.01);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+.4);previewOsc=o;o.onended=()=>{o.disconnect();g.disconnect();if(previewOsc===o)previewOsc=null}}catch(e){log(e.message)}}
+$('rxpreview').onclick=()=>preview('rx');$('txpreview').onclick=()=>preview('tx');
+function deviceHz(id){const n=Number($(id).value);if(!Number.isInteger(n)||n<300||n>1000){log('Enter 300–1000 Hz');return null}return n}
+$('applytones').onclick=async()=>{if(!toneSupported)return;const r=deviceHz('devrx'),t=deviceHz('devtx');if(r===null||t===null)return;await send('rxtone '+r);await send('txtone '+t)};
+for(const side of ['rx','tx'])$('devpreview'+side).onclick=()=>{const n=deviceHz('dev'+side);if(toneSupported&&n!==null)send('testtone '+n)};
+$('sysrefresh').onclick=()=>{if(!writer||closing)return;clearTimeout(sysTimer);$('sysstatus').textContent='Requesting snapshot…';$('sysdata').textContent='Waiting for device…';sysTimer=setTimeout(()=>{$('sysstatus').textContent='No response — firmware may not support diagnostics.';sysTimer=null},3500);send('system info');};
+
+// The device is authoritative: no local exercise library, random prompts or scoring.
+let acadCatalog=new Map(), acadPhase='idle', acadSupported=false, acadTimer=null, acadRequested=0, acadBusy=false;
+let acadRx=false, acadReady=false, acadQuestion=0, acadPromptOsc=null;
+function stopAcademyAudio(){if(acadPromptOsc){try{acadPromptOsc.stop()}catch{}acadPromptOsc=null;}}
+function playAcademyAudio(rate,durations){
+  stopAcademyAudio();if(!enabled||!ctx||!acadRx||acadPhase!=='active')return;
+  const o=ctx.createOscillator(),g=ctx.createGain();let t=ctx.currentTime+.02;
+  o.frequency.value=Number($('rxhz').value);g.gain.setValueAtTime(0,ctx.currentTime);o.connect(g).connect(ctx.destination);
+  const volume=Number($('rxvolume').value)/100*.22;
+  durations.forEach((d,i)=>{g.gain.setTargetAtTime(i%2?0:volume,t,.002);t+=d/rate;});
+  g.gain.setTargetAtTime(0,t,.002);o.start();o.stop(t+.025);acadPromptOsc=o;o.onended=()=>{o.disconnect();g.disconnect();if(acadPromptOsc===o)acadPromptOsc=null;};
+}
+function academyControls(){
+  const connected=!!writer&&!closing, idle=acadPhase==='idle';
+  $('acadexercise').disabled=!connected||!acadSupported||!idle||!acadCatalog.size||acadBusy;
+  $('acadstart').disabled=!connected||!acadSupported||!idle||!acadCatalog.size||acadBusy;
+  $('acadstop').disabled=!connected||!acadSupported||idle||acadPhase==='stopping'||acadBusy;
+  $('acadhint').disabled=!connected||!acadSupported||acadPhase!=='active'||acadBusy;
+  $('apply').disabled=!connected||!idle; $('clear').disabled=!connected||!idle;
+  $('mode').disabled=!idle; $('wpm').disabled=!idle;
+  $('acadrxcontrols').hidden=!(acadRx&&acadPhase==='active');
+  for(const id of ['acadanswer','acadsubmit','acadrepeat'])$(id).disabled=!connected||!acadRx||acadPhase!=='active'||!acadReady||acadBusy;
+}
+function resetAcademy(){
+  stopAcademyAudio();acadRx=false;acadReady=false;acadQuestion=0;$('acadanswer').value='';
+  clearTimeout(acadTimer);acadTimer=null;acadCatalog.clear();acadPhase='idle';acadSupported=false;acadRequested=0;acadBusy=false;
+  $('acadexercise').replaceChildren(new Option('Waiting for device',''));$('acadstatus').textContent='Connect a DitNode to discover its exercises.';
+  $('acadpromptlabel').textContent='Practice prompt';$('acadprompt').textContent='—';$('acadcode').textContent='';$('acadprogress').textContent='0 / 0 answered';$('acadscore').textContent='0 correct · — accuracy';$('acadbar').max=10;$('acadbar').value=0;$('acadfeedback').textContent='Set your speed and keyer mode before starting.';$('acadhint').textContent='Show hint';academyControls();
+}
+function discoverAcademy(){
+  acadRequested=Date.now();$('acadstatus').textContent='Discovering firmware exercises…';send('practice list');
+  clearTimeout(acadTimer);acadTimer=setTimeout(()=>{if(!acadSupported)$('acadstatus').textContent='Academy not detected — upload the Phase 3 preview firmware.'},3500);
+}
+function academyLine(s){
+  if(!s.startsWith('[ACADEMY] '))return false;
+  if(s==='[ACADEMY] AUDIO_STOP'){stopAcademyAudio();acadReady=false;academyControls();return true;}
+  const ready=s.match(/^\[ACADEMY\] RXREADY ([01])$/);if(ready){acadReady=ready[1]==='1';academyControls();return true;}
+  if(s.startsWith('[ACADEMY] PLAY ')){const [rate,...durations]=s.slice(15).trim().split(/ +/).map(Number);acadReady=false;academyControls();if(rate===44100&&durations.length&&durations.length<=95&&durations.every(n=>Number.isInteger(n)&&n>0&&n<=441000))playAcademyAudio(rate,durations);return true;}
+
+  const e=s.match(/^\[ACADEMY\] EXERCISE ([a-z0-9_]+)\|(.+)$/);
+  if(e){
+    acadSupported=true;clearTimeout(acadTimer);acadTimer=null;
+    if(!acadCatalog.has(e[1])){if(!acadCatalog.size)$('acadexercise').replaceChildren();acadCatalog.set(e[1],e[2]);$('acadexercise').add(new Option(e[2],e[1]));}
+    academyControls();return true;
+  }
+  if(s==='[ACADEMY] LIST_END'){academyControls();return true;}
+  if(s.startsWith('[ACADEMY] ERROR ')){$('acadfeedback').textContent=s.slice(16);acadBusy=false;academyControls();log(s);return true;}
+  const m=s.match(/^\[ACADEMY\] STATE (idle|starting|active|complete|stopping|error) ([a-z0-9_]+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) ([01]) ([.\-_]+)$/);
+  if(!m){log(s);return true;}
+  acadSupported=true;clearTimeout(acadTimer);acadTimer=null;acadBusy=false;
+  const [completed,total,correct,prompt,expected,answer,hint]=m.slice(3,10).map(Number);
+  if(completed>total||correct>completed||prompt>127||expected>127||answer>127)return true;
+  const previous=acadPhase;acadPhase=m[1];acadRx=m[2]==='char_rx';
+  if(acadQuestion!==completed+1){acadQuestion=completed+1;acadReady=false;$('acadanswer').value='';}
+  if(acadPhase!=='active'){stopAcademyAudio();acadReady=false;}
+  if(previous==='idle'&&acadPhase!=='idle')rxSilence();
+  if(!acadCatalog.size&&Date.now()-acadRequested>1500){acadRequested=Date.now();send('practice list');}
+  if(acadCatalog.has(m[2]))$('acadexercise').value=m[2];
+  $('acadstatus').textContent={idle:'Operate mode · ready for practice',starting:'Starting — release key/paddles',active:'LOCAL PRACTICE · LAN CW paused',complete:'Session complete · LAN CW still paused',stopping:'Returning to operate — release key/paddles',error:'Practice input error · exit and restart'}[acadPhase];
+  $('acadpromptlabel').textContent=acadPhase==='active'?(acadRx?'IDENTIFY THE CHARACTER':'SEND THIS CHARACTER'):acadPhase==='complete'?'SESSION COMPLETE':'Practice prompt';
+  $('acadprompt').textContent=acadPhase==='active'&&acadRx?'?':acadPhase==='active'&&prompt?String.fromCharCode(prompt):acadPhase==='complete'?correct+'/'+total:'—';
+  $('acadcode').textContent=acadPhase==='active'&&hint&&m[10]!=='_'?m[10]:'';
+  $('acadhint').textContent=hint?'Hide hint':'Show hint';$('acadbar').max=total||10;$('acadbar').value=completed;
+  $('acadprogress').textContent=completed+' / '+total+' answered';$('acadscore').textContent=correct+' correct · '+(completed?Math.round(100*correct/completed)+'%':'—')+' accuracy';
+  $('acadfeedback').textContent=expected&&answer?'Last: sent '+String.fromCharCode(answer)+' · expected '+String.fromCharCode(expected)+(answer===expected?' · Correct!':' · Incorrect'):acadPhase==='active'?(acadRx?'Listen, then enter A–Z or use CTRL1. Enable computer audio or use device headphones.':'Send the displayed character using your key or paddles.'):acadPhase==='error'?'Input overflow — exit and restart.':'Set your speed and keyer mode before starting.';
+  academyControls();return true;
+}
+function academyCommand(cmd){if(!writer||closing||acadBusy)return;acadBusy=true;academyControls();send(cmd);setTimeout(()=>{if(acadBusy){acadBusy=false;academyControls();}},1500);}
+$('acadstart').onclick=()=>{const id=$('acadexercise').value;if(acadCatalog.has(id))academyCommand('practice start '+id);};
+$('acadsubmit').onclick=()=>{const a=$('acadanswer').value.trim().toUpperCase();if(acadReady&&/^[A-Z]$/.test(a)){academyCommand('practice answer '+acadQuestion+' '+a);}};
+$('acadanswer').onkeydown=e=>{if(e.key==='Enter'&&!$('acadsubmit').disabled)$('acadsubmit').onclick();};
+$('acadrepeat').onclick=()=>{if(acadReady)academyCommand('practice repeat');};
+$('acadstop').onclick=()=>academyCommand('practice stop');$('acadhint').onclick=()=>academyCommand('practice hint');
+
+</script></html>
