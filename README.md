@@ -2,7 +2,7 @@
 
 **Local Edition | A browser-based CW interface for DitNode**
 
-*Experimental software · v0.3.0-alpha · Hardware Rev 0.1 + optional CTRL1*
+*Experimental software · v0.3.0-alpha · Academy Phase 3 preview · Hardware Rev 0.1 + optional CTRL1*
 
 ![Build | Experiment | Transmit | Share](docs/assets/tagline.svg)
 
@@ -12,7 +12,7 @@
 
 DitNode Connect is a local browser-based interface for the DitNode modular CW communications and training platform. It connects a physical ESP32 DitNode to a computer over its existing USB serial connection, displays independent received (RX) and transmitted (TX) Morse text, and provides keyer controls. With compatible firmware, it reconstructs both audio streams using Web Audio. Two physical DitNodes can exchange CW over a local Ethernet network; the browser monitors the connected device over USB.
 
-Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.3.0-alpha development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
+Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.3.0-alpha Academy Phase 3 development snapshot, not a production release. No cloud account, internet relay, npm packages, or separate desktop executable is required for local operation.
 
 ## ![Related projects](docs/assets/headings/related-projects.svg)
 
@@ -34,8 +34,13 @@ Developed by **Robby Wideman (KJ6GCS)**. This is an experimental v0.3.0-alpha de
 - With Alpha Seven: USB adjustment and preview of physical headphone RX/TX tones, independent of computer audio.
 - Hide decoded text for copying practice, clear device text and save both displayed buffers to `ditnode-cw.txt`.
 - Serial diagnostics and manual connection/disconnection.
+- System diagnostics with on-demand ESP32 flash, sketch, heap, PSRAM and uptime readings.
+- DitNode Academy: firmware-discovered sending and receiving exercises, prompts, hints, scoring and session controls.
+- Firmware-generated receiving prompts played through Web Audio, replay and typed answers; physical-key sending remains evaluated on the ESP32.
 
 **November 27, 2026 milestone:** The maintainer reports successful operation of the paired firmware v0.6.0-alpha and Connect v0.2.0-alpha on two Rev 0.1 prototypes, following earlier successful local decoding and Ethernet audio tests. **Alpha Seven update:** The maintainer reports all adjustable-tone release checks passed, including device and browser tone controls, persistence, OLED menu navigation and continued Ethernet operation. The browser retains a 20 ms initial scheduling offset and interactive audio latency preference; measured end-to-end latency and exhaustive reliability testing remain outstanding.
+
+**Academy Phase 3 update:** The maintainer reports all functional checks outside the reliability group passed. Phase 2 two-node practice isolation was demonstrated; Phase 3 two-node isolation, incoming CW muting, return-to-operate recovery, endpoint speed testing, reconnect/replay and repeated memory snapshots remain pending.
 
 ## ![Requirements](docs/assets/headings/requirements.svg)
 
@@ -48,7 +53,7 @@ Windows is the development environment used so far. Other desktop operating syst
 
 ## ![Firmware compatibility](docs/assets/headings/firmware-compatibility.svg)
 
-| Feature | Diagnostic Rev 3 | Rev 3 Connect | v0.6.0-alpha | v0.7.0-alpha |
+| Feature | Diagnostic Rev 3 | Rev 3 Connect | v0.6.0-alpha | v0.7.0-alpha baseline |
 | --- | --- | --- | --- | --- |
 | Physical keyer, OLED and headphones | Yes | Yes | Yes | Yes |
 | Browser TX text and keyer commands | Yes | Yes | Yes | Yes |
@@ -58,7 +63,13 @@ Windows is the development environment used so far. Other desktop operating syst
 | Adjustable physical headphone tones over USB | No | No | No | Yes |
 | Persistent device settings and CTRL1 menu | No | No | No | Yes (CTRL1 hardware required for menu) |
 
-**Recommended:** [DitNode firmware v0.7.0-alpha source](https://github.com/kj6gcs/ditnode-firmware), sketch `DitNode_v070/DitNode_v070.ino`. The firmware repository is the authoritative source. Alpha Six supports RX/TX browser audio and text, including browser-side tone adjustment, but not device tone configuration. Alpha Six and Seven retain the same `DITNODE2` Ethernet packet format; Rev 3 is incompatible with that LAN protocol. Set `CTRL1_ENABLED` to `false` before compiling for a board without the CTRL1 pull-ups.
+| Additional feature | Diagnostics preview | Academy Phase 2 | Academy Phase 3 |
+| --- | --- | --- | --- |
+| System diagnostics | Yes | Yes | Yes |
+| Character sending | No | Yes | Yes |
+| Character receiving and prompt playback | No | No | Yes |
+
+**Recommended:** [DitNode firmware Academy Phase 3 preview](https://github.com/kj6gcs/ditnode-firmware), sketch `DitNode_Academy_Phase3/DitNode_Academy_Phase3.ino` with both headers. The firmware and Connect still identify as v0.7.0-alpha and v0.3.0-alpha respectively; the preview label distinguishes the newer builds. Earlier firmware does not advertise Academy exercises or diagnostics unless those features are included. Alpha Six and Seven share the `DITNODE2` LAN format; Rev 3 does not. Disable `CTRL1_ENABLED` on hardware without the external button pull-ups.
 
 Disconnect the browser, open the sketch in Arduino IDE, select **ESP32 Dev Module** and the correct COM port, verify and upload. Close Serial Monitor before reconnecting. No GPIO changes are required. Preserve older working sketches for rollback.
 
@@ -96,6 +107,20 @@ py -m http.server 8000 --bind 127.0.0.1
 
 The server listens only on the local computer. Keep it running while using the application. Use localhost rather than opening the HTML directly or accessing the server via an ordinary insecure LAN address.
 
+### DitNode Academy and System diagnostics
+
+The Academy section is above System diagnostics. Connect discovers exercises over USB; the ESP32 owns all prompts, session state and scoring. There is no browser exercise database.
+
+1. Connect the Phase 3 firmware, set WPM and keyer mode, and enable computer audio if using browser playback.
+2. Choose **Character sending** or **Character receiving**, then **Start practice**.
+3. Sending: use the physical key to send the displayed letter; completed characters are evaluated automatically. Use Show hint if needed.
+4. Receiving: listen to the prompt, wait until answers are enabled, then enter a single A–Z letter and submit (or press Enter). Replay repeats the current prompt; Show hint reveals the Morse sequence.
+5. Review the score after ten questions. Click **Return to operate** before starting another session or changing keyer settings. Practice remains local until exit.
+
+Standalone training also works without Connect using the OLED, CTRL1, key and headphones. Computer and physical RX pitches are independently adjustable. If reconnecting during a prompt, use Replay after enabling audio. Scores are not saved across device restarts.
+
+Under **System diagnostics**, click **Read device memory** for a firmware snapshot. Phase 3 measured 637,680 B of sketch flash and 265,888 B free heap (73.6%) at 631 seconds; these are maintainer readings, not guaranteed values for every device.
+
 ## ![How it works](docs/assets/headings/how-it-works.svg)
 
 ```mermaid
@@ -108,10 +133,12 @@ flowchart LR
   S --> B[Browser Web Serial]
   B --> T[RX and TX text and status]
   B --> W[Independent Web Audio tones]
-  B -->|Keyer and tone commands| F
+  B -->|Keyer, tone and practice commands| F
+  F --> P[Academy exercise engine and playback]
+  P --> S
 ```
 
-The ESP32 performs keying and decoding. The devices exchange keying states, timestamps and configured sending speed over Ethernet. Connect displays the firmware's decoded buffers and reconstructs audio from timestamped USB transitions; it does not capture analog audio or independently decode audio. The browser sends ASCII configuration commands, not CW input.
+The ESP32 performs keying and decoding. The devices exchange keying states, timestamps and configured sending speed over Ethernet. Connect displays the firmware's decoded buffers and reconstructs audio from timestamped USB transitions; it does not capture analog audio or independently decode audio. The browser sends ASCII configuration and practice commands, including typed RX answers, not live CW keying. Academy playback is scheduled from firmware sample durations on a separate browser oscillator.
 
 | Serial message example | Meaning |
 | --- | --- |
@@ -122,6 +149,19 @@ The ESP32 performs keying and decoding. The devices exchange keying states, time
 | `[RXEDGE] 12345 1` / `[RXEDGE] 12437 0` | RX key down/up, milliseconds |
 | `[RXSTATE] 8 0 _` | Sender WPM, RX key state, Morse |
 | `[TONES] 700 500` | Device TX and RX headphone frequencies in Hz (Alpha Seven) |
+
+Additional preview telemetry:
+
+| Message | Purpose |
+| --- | --- |
+| `[SYSINFO]` | Ten numeric fields: flash, sketch, update estimate, total/free/minimum/largest heap, total/free PSRAM, uptime in milliseconds |
+| `[ACADEMY] EXERCISE id\|name` / `[ACADEMY] LIST_END` | Firmware exercise catalog |
+| `[ACADEMY] STATE` | Session status, question, score and hint/answer information |
+| `[ACADEMY] PLAY` | Sample rate and sample-duration playback plan |
+| `[ACADEMY] RXREADY` | Whether a receiving answer can be accepted |
+| `[ACADEMY] AUDIO_STOP` | Cancel browser prompt playback |
+
+Academy commands: `practice list`, `practice start char_tx`, `practice start char_rx`, `practice status`, `practice hint`, `practice repeat`, `practice answer 1 K`, `practice stop`. Numbered answers must match the current question and follow playback. `system info` requests diagnostics. Hidden prompts are a UI convenience, not a secure examination mechanism.
 
 `_` means an empty Morse sequence. Commands: `a`, `b`, `straight`, `wpm 13`, `clear` (newline-terminated). Alpha Seven adds `txtone 700`, `rxtone 500`, and `testtone 550` (300–1,000 Hz). Device controls are enabled upon receipt of `[TONES]` telemetry. The browser schedules RX and TX independently with an initial 20 ms offset; actual latency depends on serial, network, browser and audio hardware.
 
@@ -138,13 +178,17 @@ The ESP32 performs keying and decoding. The devices exchange keying states, time
 | No live status | Original Rev 3 does not emit STATE/EDGE telemetry. Check firmware and diagnostics. |
 | Device tone controls unavailable | Confirm Alpha Seven firmware and `[TONES]` telemetry; Alpha Six supports computer tone adjustment only. |
 | Settings do not persist | Alpha Seven saves device settings after about 1.5 seconds without changes while idle; older firmware does not. Computer preferences depend on browser localStorage. |
+| Academy or diagnostics missing | Replace `index.html` with the Phase 3 build, hard refresh Ctrl+Shift+R, reconnect and verify matching firmware. |
+| Receiving prompt silent | Enable computer audio before starting, check RX volume and DAC initialization, then Replay. |
+| Cannot submit RX answer | Wait for playback to finish; submit one A–Z letter for the current question. |
+| No live CW during practice | Expected; click Return to operate. |
 | Port 8000 already in use | Start Python on 8001 instead and open http://localhost:8001. |
 
 ## ![Limitations and roadmap](docs/assets/headings/limitations-and-roadmap.svg)
 
 Each RX/TX text area mirrors a rolling 63-character firmware buffer; exported text is not a complete session transcript. Computer audio has a two-second safety cutoff for a single sustained mark. Serial delivery and audio scheduling can introduce latency or jitter. LAN transport is experimental UDP, supports one peer, and may lose elements. RX decoding uses the sender's configured speed, not adaptive straight-key speed estimation. Alpha Seven stores device settings locally; older firmware does not. Browser audio preferences are local to the browser and origin.
 
-Planned development includes full session transcripts, browser CW keying, Wi-Fi setup and automatic Ethernet/Wi-Fi selection, adaptive RX timing, packet recovery, selectable prosign decoding and shared virtual CW channels. Public internet communication will require a separate relay and security design. Connect is currently a local USB companion, not an internet relay.
+Academy currently supports fixed ten-question A–Z sessions; scores remain in RAM. Echo Trainer is next, followed by expanded standalone controls, a dedicated Practice tab, configurable pools/session lengths, persistent progress and adaptive learning. Farnsworth spacing is available in the firmware playback engine but not exposed as a setting yet. Two-node direct cable addressing is planned. Planned development also includes full session transcripts, browser CW keying, Wi-Fi setup and automatic Ethernet/Wi-Fi selection, adaptive RX timing, packet recovery, selectable prosign decoding and shared virtual CW channels. Public internet communication will require a separate relay and security design. Connect is currently a local USB companion, not an internet relay.
 
 ## ![Licensing and contributions](docs/assets/headings/licensing-and-contributions.svg)
 
@@ -161,3 +205,6 @@ Copyright © 2026 Robby Wideman (KJ6GCS).
 ---
 
 **73 de KJ6GCS**
+
+
+> ##### Last updated December 4, 2026
